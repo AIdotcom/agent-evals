@@ -19,7 +19,7 @@ jobs:
       - run: pytest -q
       # Quality gate: the offline agent must keep solving at least 80% of the suite.
       - run: agent-evals run suites/repo_qa.json -m offline -o results.json --html report.html --compact --fail-under 0.8
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: offline-report, path: report.html }
 
@@ -34,5 +34,5 @@ jobs:
       - run: agent-evals run suites/repo_qa.json -m "${{ inputs.model }}" -m offline --trials 3 -o results.json --html report.html
         env:
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with: { name: grok-report, path: "report.html\nresults.json" }
