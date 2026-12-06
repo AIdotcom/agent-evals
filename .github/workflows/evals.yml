@@ -1,0 +1,38 @@
+name: tests and evals
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "xAI model to evaluate (needs the XAI_API_KEY secret)"
+        default: "grok-4"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      # Quality gate: the offline agent must keep solving at least 80% of the suite.
+      - run: agent-evals run suites/repo_qa.json -m offline -o results.json --html report.html --compact --fail-under 0.8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: offline-report, path: report.html }
+
+  grok:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e .
+      - run: agent-evals run suites/repo_qa.json -m "${{ inputs.model }}" -m offline --trials 3 -o results.json --html report.html
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with: { name: grok-report, path: "report.html\nresults.json" }
